@@ -1,0 +1,9 @@
+.env
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+/compare/requests.json
+/compare/findings.md
+/compare/results.json
