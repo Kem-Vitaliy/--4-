@@ -1,0 +1,10 @@
+.env
+.venv/
+.venv-*/
+__pycache__/
+*.pyc
+
+/runs/
+/eval/requests.json
+/eval/results.json
+/eval/findings.md
