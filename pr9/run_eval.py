@@ -37,7 +37,7 @@ def retry_needed(result):
     if result.get("stopped") == "model_error" or result.get("error"):
         return True
     return any(step["name"] == "parse" and step["status"] == "error"
-               and "HTTP 429" in str(step["output"]) for step in result.get("steps", []))
+               and any(code in str(step["output"]) for code in ("HTTP 429", "HTTP 503", "час очікування", "недоступна")) for step in result.get("steps", []))
 
 
 def main():
