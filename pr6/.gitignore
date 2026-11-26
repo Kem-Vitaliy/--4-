@@ -1,0 +1,16 @@
+.env
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+/compare/requests.json
+/compare/findings.md
+/compare/results.json
+
+/index/
+/compare/queries.json
+
+/eval/questions.json
+/eval/findings.md
+/eval/results.json
