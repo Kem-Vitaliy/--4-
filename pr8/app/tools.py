@@ -1,5 +1,6 @@
 """Схеми інструментів, перевірка доступу й вузькі результати."""
 from dataclasses import dataclass
+from decimal import Decimal
 import re
 from threading import Lock
 from typing import Annotated, Literal
@@ -76,7 +77,7 @@ def owned(value, customer):
 
 
 def list_orders(context, args):
-    return [project(record, "order_id", "created_at", "status_label", "total", "items_count")
+    return [project(record, "order_id", "created_at", "status_label", "total") | {"units_count": record["items_count"]}
             for record in service.list_orders(context.customer)]
 
 
@@ -88,7 +89,20 @@ def get_order(context, args):
 
 
 def search_products(context, args):
-    return service.search_products(args.query.strip(), args.category, args.max_price, limit=5)
+    query = args.query.strip()
+    sku = query.upper()
+    if re.fullmatch(r"[A-Z0-9]{2,12}(?:-[A-Z0-9]{1,12})+", sku):
+        try:
+            record = service.get_product(sku)
+        except service.NotFound:
+            pass
+        else:
+            if args.category and record["category"].casefold() != args.category.casefold():
+                return []
+            if args.max_price and Decimal(record["price"]) > Decimal(args.max_price):
+                return []
+            return [project(record, "sku", "name", "category", "price")]
+    return service.search_products(query, args.category, args.max_price, limit=5)
 
 
 def get_product(context, args):
