@@ -1,5 +1,6 @@
 """Вилучення текстових полів із зображення через Gemini."""
 import base64
+import logging
 import os
 from functools import lru_cache
 
@@ -7,6 +8,8 @@ from openai import APIConnectionError, APIStatusError, APITimeoutError, OpenAI
 
 from .images import PreparedImage
 from .schema import output_schema, validate
+
+logger = logging.getLogger(__name__)
 
 MODEL = os.getenv("LLM_MODEL", "gemini-3.5-flash-lite")
 MAX_TOKENS = int(os.getenv("LLM_MAX_TOKENS", "3000"))
@@ -34,7 +37,7 @@ class LLMError(RuntimeError):
 def get_client():
     if not os.getenv("LLM_API_KEY"):
         raise LLMError("Додайте LLM_API_KEY у .env.", 503)
-    return OpenAI(api_key=os.environ["LLM_API_KEY"], timeout=TIMEOUT, max_retries=0,
+    return OpenAI(api_key=os.environ["LLM_API_KEY"], timeout=TIMEOUT, max_retries=1,
                   base_url=os.getenv("LLM_BASE_URL", "https://generativelanguage.googleapis.com/v1beta/openai/"))
 
 
@@ -65,7 +68,12 @@ def extract(image: PreparedImage) -> dict:
             raise LLMError("Перевищено ліміт Gemini.", 429) from error
         if status in (401, 403):
             raise LLMError("Перевірте доступ і ключ Gemini.", 503) from error
-        raise LLMError("Gemini не зміг обробити зображення.", 502) from error
+        logger.warning("Gemini extraction failed: HTTP %d", status)
+        if status == 404:
+            raise LLMError("Модель Gemini недоступна. Перевірте LLM_MODEL у .env.", 503) from error
+        if status >= 500:
+            raise LLMError(f"Тимчасовий збій Gemini (HTTP {status}). Повторіть спробу.", 503) from error
+        raise LLMError(f"Gemini відхилив запит (HTTP {status}). Перевірте налаштування моделі.", 502) from error
     if not response.choices or response.choices[0].finish_reason != "stop":
         raise LLMError("Відповідь Gemini обрізано або заблоковано.", 502)
     try:

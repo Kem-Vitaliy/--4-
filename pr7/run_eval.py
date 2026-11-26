@@ -78,7 +78,7 @@ def evaluate(case, content, side):
             result = asdict(extraction.process(content, side))
             break
         except (images.ImageError, llm.LLMError) as error:
-            retry = error.status in {429, 503, 504} or str(error) == "Gemini не зміг обробити зображення."
+            retry = error.status in {429, 503, 504}
             if attempt == 3 or not retry:
                 return {"error": str(error), "status": error.status}
             sleep(5 * (attempt + 1))
