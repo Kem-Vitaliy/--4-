@@ -1,0 +1,10 @@
+.env
+.venv/
+.venv-*/
+__pycache__/
+*.pyc
+
+/logs/
+/state/
+/eval/results/
+/eval/findings.md
